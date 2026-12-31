@@ -147,7 +147,7 @@ function furniture(){
  else if(type==="night"&&doors)add("Façade tiroir",Math.max(120,(H-36)/Math.max(1,doors)-5),(W-4)/1,doors);
  else if(type==="tv"&&doors)add("Façade",Math.max(160,H*.65),(W-4)/doors,doors);
  const backW=Math.max(0,W-2*(th+groove)),backH=Math.max(0,H-2*(th+groove));
- parts.push({name:`Fond arrière ${backT} mm`,a:backW,b:backH,q:1,rotate:true,thickness:backT,groove});
+ parts.push({name:"Fond arrière",a:backW,b:backH,q:1,rotate:true,thickness:backT,groove});
  furnitureParts=parts;
  const scale=Math.min(260/(W+D*.55),175/(H+D*.35)),fw=W*scale,fh=H*scale,fd=D*scale*.55,ox=(340-fw-fd)/2+8,oy=205-fh-fd*.35;
  const front=`<polygon points="${ox},${oy} ${ox+fw},${oy} ${ox+fw},${oy+fh} ${ox},${oy+fh}" fill="#d6b184" stroke="#654321" stroke-width="2"/>`;
