@@ -1,4 +1,23 @@
-const C="deb-v20",F=["./","index.html","manifest.json","icon.png"];
-self.addEventListener("install",e=>e.waitUntil((async()=>{const c=await caches.open(C);await c.addAll(F);await self.skipWaiting()})()));
-self.addEventListener("activate",e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k!==C)await caches.delete(k);await self.clients.claim()})()));
-self.addEventListener("fetch",e=>{if(e.request.method!=="GET")return;const u=new URL(e.request.url);if(u.origin!==location.origin)return;if(e.request.mode==="navigate"||u.pathname.endsWith("/index.html")){e.respondWith((async()=>{try{const r=await fetch(e.request,{cache:"no-store"});const c=await caches.open(C);c.put("index.html",r.clone());return r}catch(_){return (await caches.open(C)).match("index.html")||Response.error()}})());return;}e.respondWith((async()=>{const c=await caches.open(C);return await c.match(e.request)||fetch(e.request)})())});
+const CACHE = "amine-debitage-v1";
+const ASSETS = ["./", "./index.html", "./manifest.json", "./icon.png"];
+
+self.addEventListener("install", event => {
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)));
+  self.skipWaiting();
+});
+
+self.addEventListener("activate", event => {
+  event.waitUntil(
+    caches.keys().then(keys =>
+      Promise.all(keys.filter(key => key !== CACHE).map(key => caches.delete(key)))
+    )
+  );
+  self.clients.claim();
+});
+
+self.addEventListener("fetch", event => {
+  if (event.request.method !== "GET") return;
+  event.respondWith(
+    fetch(event.request).catch(() => caches.match(event.request).then(result => result || caches.match("./")))
+  );
+});
