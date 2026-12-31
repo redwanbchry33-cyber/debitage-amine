@@ -53,6 +53,26 @@
       <label>Profondeur (mm)<input id="fD" type="number" value="560" min="150"></label>
       <label>Nombre de portes<input id="fDoors" type="number" value="2" min="0" max="8"></label>
       <label>Nombre d'étagères<input id="fShelves" type="number" value="1" min="0" max="12"></label>
+      <label>Épaisseur du fond
+        <select id="fBack">
+          <option value="5">5 mm</option>
+          <option value="8">8 mm</option>
+        </select>
+      </label>
+      <label>Profondeur de rainure
+        <select id="fGroove">
+          <option value="8">8 mm</option>
+          <option value="10" selected>10 mm</option>
+          <option value="12">12 mm</option>
+        </select>
+      </label>
+      <label>Vue
+        <select id="fView">
+          <option value="3d">3D — isométrique</option>
+          <option value="front">Face avant</option>
+          <option value="back">Face arrière</option>
+        </select>
+      </label>
     </div>
     <div class="preview" id="fPreview"></div>
     <div id="fParts"></div>
@@ -117,7 +137,7 @@ $("importQuick").onclick=()=>{
 
 let furnitureParts=[];
 function furniture(){
- const type=$("fType").value,W=+$("fW").value,H=+$("fH").value,D=+$("fD").value,doors=+$("fDoors").value,shelves=+$("fShelves").value,th=18;
+ const type=$("fType").value,W=+$("fW").value,H=+$("fH").value,D=+$("fD").value,doors=+$("fDoors").value,shelves=+$("fShelves").value,th=18,backT=+$("fBack").value,groove=+$("fGroove").value,view=$("fView").value;
  if(W<200||H<200||D<150||W<=36||H<=36){$("fStatus").textContent="Dimensions invalides.";return}
  const parts=[];const add=(name,a,b,q=1)=>parts.push({name,a:Math.round(a),b:Math.round(b),q,rotate:true});
  add("Côté gauche",H,D);add("Côté droit",H,D);add("Dessus",W-2*th,D);add("Dessous",W-2*th,D);
@@ -126,7 +146,8 @@ function furniture(){
  else if(type==="kitchen"&&doors)add("Façade porte",(H-4),(W-4)/doors,doors);
  else if(type==="night"&&doors)add("Façade tiroir",Math.max(120,(H-36)/Math.max(1,doors)-5),(W-4)/1,doors);
  else if(type==="tv"&&doors)add("Façade",Math.max(160,H*.65),(W-4)/doors,doors);
- add("Fond arrière",W-2*th,H-2*th);
+ const backW=Math.max(0,W-2*(th+groove)),backH=Math.max(0,H-2*(th+groove));
+ parts.push({name:`Fond arrière ${backT} mm`,a:backW,b:backH,q:1,rotate:true,thickness:backT,groove});
  furnitureParts=parts;
  const scale=Math.min(260/(W+D*.55),175/(H+D*.35)),fw=W*scale,fh=H*scale,fd=D*scale*.55,ox=(340-fw-fd)/2+8,oy=205-fh-fd*.35;
  const front=`<polygon points="${ox},${oy} ${ox+fw},${oy} ${ox+fw},${oy+fh} ${ox},${oy+fh}" fill="#d6b184" stroke="#654321" stroke-width="2"/>`;
@@ -134,12 +155,18 @@ function furniture(){
  const side=`<polygon points="${ox+fw},${oy} ${ox+fw+fd},${oy-fd*.55} ${ox+fw+fd},${oy+fh-fd*.55} ${ox+fw},${oy+fh}" fill="#a97d50" stroke="#654321" stroke-width="2"/>`;
  let inner="";
  if(doors){const gap=3,each=(fw-gap*(doors+1))/doors;for(let i=0;i<doors;i++){const x=ox+gap+i*(each+gap);inner+=`<rect x="${x}" y="${oy+5}" width="${each}" height="${fh-10}" rx="2" fill="#c49b68" stroke="#654321"/>`}}
- $("fPreview").innerHTML=`<svg viewBox="0 0 340 225" role="img" aria-label="Aperçu isométrique"><polygon points="${ox+fd},${oy-fd*.55} ${ox+fw+fd},${oy-fd*.55} ${ox+fw+fd},${oy+fh-fd*.55} ${ox+fd},${oy+fh-fd*.55}" fill="#e0be8c"/>${top}${side}${front}${inner}<text x="170" y="218" text-anchor="middle" font-size="10" fill="#3d342b">${W} × ${H} × ${D} mm · MDF 18 mm</text></svg>`;
- $("fParts").innerHTML=`<h3>Liste de débitage</h3><table><thead><tr><th>Pièce</th><th>Dimensions</th><th>Qté</th></tr></thead><tbody>${parts.map(p=>`<tr><td>${esc(p.name)}</td><td>${p.a} × ${p.b} mm</td><td>${p.q}</td></tr>`).join("")}</tbody></table>`;
- $("fStatus").textContent="Modèle créé. Vérifie les jeux, charnières et assemblages avant fabrication.";
+ const frontView=`<svg viewBox="0 0 340 225" role="img" aria-label="Vue de face"><rect x="${ox}" y="${oy}" width="${fw}" height="${fh}" rx="3" fill="#d6b184" stroke="#654321" stroke-width="2"/>${inner}<text x="170" y="218" text-anchor="middle" font-size="10" fill="#3d342b">FACE AVANT · ${W} × ${H} mm</text></svg>`;
+ const backView=`<svg viewBox="0 0 340 225" role="img" aria-label="Vue arrière"><rect x="${ox}" y="${oy}" width="${fw}" height="${fh}" rx="3" fill="#c4a376" stroke="#654321" stroke-width="3"/><rect x="${ox+groove*scale*.12}" y="${oy+groove*scale*.12}" width="${fw-groove*scale*.24}" height="${fh-groove*scale*.24}" fill="#7a6040" stroke="#ead7b8" stroke-width="${backT*scale*.12}"/><rect x="${ox+groove*scale*.55}" y="${oy+groove*scale*.55}" width="${fw-groove*scale*1.1}" height="${fh-groove*scale*1.1}" fill="#a9b08a" stroke="#654321" stroke-width="2"/><text x="170" y="218" text-anchor="middle" font-size="10" fill="#3d342b">FACE ARRIÈRE · fond ${backT} mm · rainure ${groove} mm</text></svg>`;
+ const isoView=`<svg viewBox="0 0 340 225" role="img" aria-label="Aperçu isométrique"><polygon points="${ox+fd},${oy-fd*.55} ${ox+fw+fd},${oy-fd*.55} ${ox+fw+fd},${oy+fh-fd*.55} ${ox+fd},${oy+fh-fd*.55}" fill="#e0be8c"/>${top}${side}${front}${inner}<text x="170" y="218" text-anchor="middle" font-size="10" fill="#3d342b">${W} × ${H} × ${D} mm · corps MDF 18 mm</text></svg>`;
+ $("fPreview").innerHTML=view==="front"?frontView:view==="back"?backView:isoView;
+ $("fParts").innerHTML=`<h3>Liste de débitage</h3><table><thead><tr><th>Pièce</th><th>Dimensions</th><th>Qté</th></tr></thead><tbody>${parts.map(p=>`<tr><td>${esc(p.name)}${p.thickness?` (${p.thickness} mm)`:""}</td><td>${p.a} × ${p.b} mm</td><td>${p.q}</td></tr>`).join("")}</tbody></table><p class="hint">Fond arrière inclus dans une rainure de ${groove} mm : ${backW} × ${backH} mm, épaisseur ${backT} mm.</p>`;
+ $("fStatus").textContent=`Modèle créé : fond arrière ${backT} mm avec rainure de ${groove} mm.`;
 }
 const presets={kitchen:[800,720,560,2,1],night:[500,550,400,2,1],wardrobe:[1200,2000,550,2,3],tv:[1600,450,400,2,1]};
 $("fType").onchange=()=>{const v=presets[$("fType").value];["fW","fH","fD","fDoors","fShelves"].forEach((id,i)=>$(id).value=v[i]);furniture()};
+$("fBack").onchange=furniture;
+$("fGroove").onchange=furniture;
+$("fView").onchange=furniture;
 $("fGenerate").onclick=furniture;
 $("fAdd").onclick=()=>{if(!furnitureParts.length)furniture();state.parts.push(...furnitureParts.map(p=>({...p})));save();drawParts();$("quickStatus").textContent=furnitureParts.reduce((n,p)=>n+p.q,0)+" pièces ajoutées au débitage.";document.querySelector("#parts").scrollIntoView({behavior:"smooth"})};
 furniture();
